@@ -23,7 +23,8 @@ export function RequestReviewBottomSheet({ submission }: Props) {
 
   const handleClose = () => setIsClosing(true);
 
-  const handleTransitionEnd = () => {
+  // 閉じるのは CSS animation（slideDown）。animationEnd で確定させる（transitionEnd は発火しない）。
+  const handleAnimationEnd = () => {
     if (!isClosing) return;
     router.push("/moderation_beta");
   };
@@ -49,7 +50,7 @@ export function RequestReviewBottomSheet({ submission }: Props) {
   return (
     <div
       className={[styles.bottomSheet, isClosing ? styles.bottomSheetClosing : ""].join(" ")}
-      onTransitionEnd={handleTransitionEnd}
+      onAnimationEnd={handleAnimationEnd}
     >
       <div className={styles.bottomSheetHeader}>
         <h2 className={styles.bottomSheetTitle}>来て欲しい申請のレビュー</h2>
