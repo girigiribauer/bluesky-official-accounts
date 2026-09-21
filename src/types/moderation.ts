@@ -51,3 +51,23 @@ export type FieldMembership = {
   field_id: string;
   moderators: { is_admin: boolean } | null;
 };
+
+// --- 分類整理（分類のCRUD）の提案（仮組UI用） ---
+
+// 分類整理の操作種別
+export type ProposalKind = "create" | "rename" | "delete";
+
+// 保留中の変更要求（分類のCRUD）
+export type PendingProposal = {
+  id: string;
+  field_id: string;
+  kind: string; // ProposalKind
+  classification_id: string | null;
+  name: string | null;
+  created_at: string;
+  proposer: { display_name: string } | null;
+  classification: { name: string } | null; // rename/delete の対象分類の現在名
+};
+
+// 現在のモデレーター自身の、分野ごとの役割
+export type MyFieldRole = { field_id: string; role: string };

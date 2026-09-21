@@ -40,3 +40,24 @@ export const updateSubmissionTwitterUrlSchema = z.object({
 export const addEvidenceSchema = z.object({
   content: z.string().trim().min(1, "根拠を入力してください").max(2000),
 });
+
+// 分類整理（分類のCRUD）。
+export const createClassificationSchema = z.object({
+  fieldId: z.string().trim().min(1, "分野が不正です"),
+  name: z.string().trim().min(1, "分類名を入力してください").max(100),
+});
+
+export const renameClassificationSchema = z.object({
+  classificationId: z.uuid("入力値が不正です"),
+  name: z.string().trim().min(1, "分類名を入力してください").max(100),
+});
+
+export const deleteClassificationSchema = z.object({
+  classificationId: z.uuid("入力値が不正です"),
+});
+
+// 提案の承認・却下。note は却下時の任意メモ。
+export const resolveProposalSchema = z.object({
+  proposalId: z.uuid("入力値が不正です"),
+  note: z.string().trim().max(500).optional(),
+});

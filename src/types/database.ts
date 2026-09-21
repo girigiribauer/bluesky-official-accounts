@@ -321,6 +321,7 @@ export type Database = {
           joined_at: string
           last_active_at: string
           moderator_id: string
+          role: string
         }
         Insert: {
           field_id: string
@@ -328,6 +329,7 @@ export type Database = {
           joined_at?: string
           last_active_at?: string
           moderator_id: string
+          role?: string
         }
         Update: {
           field_id?: string
@@ -335,6 +337,7 @@ export type Database = {
           joined_at?: string
           last_active_at?: string
           moderator_id?: string
+          role?: string
         }
         Relationships: [
           {
@@ -460,6 +463,77 @@ export type Database = {
           value?: Json
         }
         Relationships: []
+      }
+      proposals: {
+        Row: {
+          classification_id: string | null
+          created_at: string
+          field_id: string
+          id: string
+          kind: string
+          name: string | null
+          proposer_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          resolved_reason: string | null
+          status: string
+        }
+        Insert: {
+          classification_id?: string | null
+          created_at?: string
+          field_id: string
+          id?: string
+          kind: string
+          name?: string | null
+          proposer_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_reason?: string | null
+          status?: string
+        }
+        Update: {
+          classification_id?: string | null
+          created_at?: string
+          field_id?: string
+          id?: string
+          kind?: string
+          name?: string | null
+          proposer_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_reason?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposals_classification_id_fkey"
+            columns: ["classification_id"]
+            isOneToOne: false
+            referencedRelation: "classifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposals_field_id_fkey"
+            columns: ["field_id"]
+            isOneToOne: false
+            referencedRelation: "fields"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposals_proposer_id_fkey"
+            columns: ["proposer_id"]
+            isOneToOne: false
+            referencedRelation: "moderators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposals_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "moderators"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       request_submissions: {
         Row: {
