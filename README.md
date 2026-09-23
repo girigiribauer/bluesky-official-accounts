@@ -7,6 +7,10 @@
     - 一部の人たちに負荷がかかりすぎる
 - 分野ごとに自治してもらい、あなたが興味を持つ分野が整えられてないのは手伝ってくれないから、というのも含めてすべて分野単位で可視化する
 
+## 表側のデータ配信
+
+表側は Supabase を直接見ず、`scripts/fetchAccountList.ts` が生成し GitHub `data` ブランチに置く JSON を配信している（`src/lib/fetchData.ts`）。DB 負荷は管理側に集中している。
+
 ## ローカルの開発環境
 
 ### 初期化
@@ -50,18 +54,4 @@ npm run db:stop
 
 ```bash
 npm run db:reset
-```
-
-## 本番DBへのマイグレーション適用
-
-初回のみ本番プロジェクトと紐付ける（`<project-ref>` は Supabase ダッシュボードの URL から確認）。
-
-```bash
-npx supabase link --project-ref <project-ref>
-```
-
-マイグレーションを本番に適用する（デプロイより先に実行すること）。
-
-```bash
-npm run db:push
 ```
