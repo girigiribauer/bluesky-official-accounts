@@ -6,11 +6,12 @@ import { getCurrentModerator } from "src/lib/auth";
 import { getSupabaseClient } from "src/lib/supabaseClient";
 import type { ReviewSubmission, RequestSubmission, Activity, FieldMembership, Classification } from "src/types/moderation";
 
-async function getPendingEntrySubmissions(): Promise<ReviewSubmission[]> {
-  const { data } = await getSupabaseClient()
+async function getPendingEntrySubmissions(fieldIds: string[] | null): Promise<ReviewSubmission[]> {
+  let query = getSupabaseClient()
     .from("entry_submissions")
-    .select("*, classifications(id, name)")
-    .order("created_at", { ascending: false });
+    .select("*, classifications(id, name)");
+  if (fieldIds) query = query.in("field_id", fieldIds);
+  const { data } = await query.order("created_at", { ascending: false });
   const submissions = (data ?? []) as unknown as (ReviewSubmission & { existing_bluesky_handle: null })[];
 
   const dids = submissions.map((s) => s.bluesky_did).filter(Boolean);
@@ -29,11 +30,12 @@ async function getPendingEntrySubmissions(): Promise<ReviewSubmission[]> {
   }));
 }
 
-async function getPendingRequestSubmissions(): Promise<RequestSubmission[]> {
-  const { data } = await getSupabaseClient()
+async function getPendingRequestSubmissions(fieldIds: string[] | null): Promise<RequestSubmission[]> {
+  let query = getSupabaseClient()
     .from("request_submissions")
-    .select("*")
-    .order("created_at", { ascending: false });
+    .select("*");
+  if (fieldIds) query = query.in("field_id", fieldIds);
+  const { data } = await query.order("created_at", { ascending: false });
   return (data ?? []) as RequestSubmission[];
 }
 
@@ -89,6 +91,7 @@ export default async function DashboardLayout({
   const moderator = await getCurrentModerator();
   if (!moderator) return null;
 
+  let myFieldIds: string[] | null = null;
   if (!moderator.is_admin) {
     const { data: myMemberships } = await getSupabaseClient()
       .from("field_memberships")
@@ -98,12 +101,13 @@ export default async function DashboardLayout({
     if (!myMemberships || myMemberships.length === 0) {
       redirect("/moderation_beta/onboard");
     }
+    myFieldIds = myMemberships.map((m) => m.field_id);
   }
 
   const [entrySubmissions, requestSubmissions, activities, moderatorReviewFieldIds, fieldMemberships, adminCount, classifications] =
     await Promise.all([
-      getPendingEntrySubmissions(),
-      getPendingRequestSubmissions(),
+      getPendingEntrySubmissions(myFieldIds),
+      getPendingRequestSubmissions(myFieldIds),
       getRecentActivities(),
       getModeratorReviewFieldIds(moderator.id),
       getFieldMemberships(),

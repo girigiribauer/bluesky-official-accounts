@@ -28,7 +28,7 @@ vi.mock("src/lib/auth", () => ({
     handle: "integration-test",
     display_name: "Integration Test Moderator",
     did: "did:plc:integration-test",
-    is_admin: false,
+    is_admin: true,
     avatar: null,
     created_at: "2026-01-01T00:00:00Z",
   }),
@@ -41,6 +41,7 @@ const { POST: registerPOST } = await import("src/app/(public)/api/contribution/r
 const { POST: requestPOST } = await import("src/app/(public)/api/contribution/request/route");
 const { approveEntrySubmission, rejectEntrySubmission, updateSubmissionName, approveRequestSubmission, rejectRequestSubmission, joinField, updateFieldLastActive } =
   await import("src/app/moderation_beta/actions");
+const { getCurrentModerator } = await import("src/lib/auth");
 
 // ---------------------------------------------------------------------------
 // テスト用 Supabase クライアント
@@ -87,7 +88,7 @@ beforeAll(async () => {
     did: "did:plc:integration-test",
     handle: "integration-test.bsky.social",
     display_name: "Integration Test Moderator",
-    is_admin: false,
+    is_admin: true,
   });
 });
 
@@ -836,6 +837,66 @@ describe("来て欲しいリスト紐付き承認フロー (D03)", () => {
       await cleanupByDid(blueskyDid);
       await db().from("accounts").delete().eq("id", requestAccountId);
       await db().from("activities").delete().eq("moderator_id", TEST_MODERATOR_ID);
+    }
+  });
+});
+
+describe("参加していない分野の申請", () => {
+  const OUTSIDER_ID = "00000000-0000-0000-0000-000000000098";
+  const outsider = {
+    id: OUTSIDER_ID,
+    handle: "integration-outsider",
+    display_name: "Integration Outsider",
+    did: "did:plc:integration-outsider",
+    is_admin: false,
+    avatar: null,
+    created_at: "2026-01-01T00:00:00Z",
+  };
+
+  beforeAll(async () => {
+    await db().from("moderators").upsert({
+      id: OUTSIDER_ID,
+      did: outsider.did,
+      handle: "integration-outsider.bsky.social",
+      display_name: outsider.display_name,
+      is_admin: false,
+    });
+  });
+
+  afterAll(async () => {
+    await db().from("activities").delete().eq("moderator_id", OUTSIDER_ID);
+    await db().from("field_memberships").delete().eq("moderator_id", OUTSIDER_ID);
+    await db().from("moderators").delete().eq("id", OUTSIDER_ID);
+  });
+
+  it("参加していない分野の登録申請は承認できず、申請はそのまま残る", async () => {
+    const { submissionId, blueskyDid } = await createPendingSubmission(`outsider-deny-${Date.now()}`);
+    try {
+      vi.mocked(getCurrentModerator).mockResolvedValueOnce(outsider);
+      const result = await approveEntrySubmission(submissionId);
+      expect(result.ok).toBe(false);
+
+      const { data: stillPending } = await db()
+        .from("entry_submissions")
+        .select("id")
+        .eq("id", submissionId)
+        .maybeSingle();
+      expect(stillPending).not.toBeNull();
+    } finally {
+      await cleanupByDid(blueskyDid);
+    }
+  });
+
+  it("参加した分野の登録申請は承認できる", async () => {
+    await db().from("field_memberships").insert({ moderator_id: OUTSIDER_ID, field_id: "business" });
+    const { submissionId, blueskyDid } = await createPendingSubmission(`outsider-allow-${Date.now()}`);
+    try {
+      vi.mocked(getCurrentModerator).mockResolvedValueOnce(outsider);
+      const result = await approveEntrySubmission(submissionId);
+      expect(result.ok).toBe(true);
+    } finally {
+      await db().from("activities").delete().eq("moderator_id", OUTSIDER_ID);
+      await cleanupByDid(blueskyDid);
     }
   });
 });

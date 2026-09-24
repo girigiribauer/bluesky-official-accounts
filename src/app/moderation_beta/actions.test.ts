@@ -85,7 +85,7 @@ beforeEach(() => {
   mockInsert.mockReturnValue({ select: mockSelect, eq: mockEq });
   mockSelect.mockReturnValue({ eq: mockEq, single: mockSingle, maybeSingle: mockMaybeSingle });
   mockEq.mockReturnValue({ eq: mockEq, single: mockSingle, maybeSingle: mockMaybeSingle });
-  mockMaybeSingle.mockResolvedValue({ data: null });
+  mockMaybeSingle.mockResolvedValue({ data: { id: "membership-1" } });
   mockSingle.mockResolvedValue({ data: MOCK_SUBMISSION });
   mockRpc.mockResolvedValue({ error: null });
 });
@@ -109,7 +109,7 @@ describe("approveEntrySubmission", () => {
   });
 
   it("正常なとき、twitter_url を解決して approve_entry_submission RPC を呼ぶ", async () => {
-    mockSingle.mockResolvedValueOnce({ data: { twitter_url: "https://x.com/testuser" } });
+    mockSingle.mockResolvedValueOnce({ data: { twitter_url: "https://x.com/testuser", field_id: "business" } });
     const result = await approveEntrySubmission("sub-1");
     expect(result).toEqual({ ok: true });
     expect(mockRpc).toHaveBeenCalledWith(
@@ -119,7 +119,7 @@ describe("approveEntrySubmission", () => {
   });
 
   it("RPC がエラーを返すとき、承認失敗を返す", async () => {
-    mockSingle.mockResolvedValueOnce({ data: { twitter_url: null } });
+    mockSingle.mockResolvedValueOnce({ data: { twitter_url: null, field_id: "business" } });
     mockRpc.mockResolvedValueOnce({ error: new Error("boom") });
     const result = await approveEntrySubmission("sub-1");
     expect(result).toEqual({ ok: false, error: "承認に失敗しました" });
@@ -280,6 +280,53 @@ describe("updateSubmissionEvidence", () => {
   it("根拠が空のとき、null として保存する", async () => {
     await updateSubmissionEvidence("sub-1", "");
     expect(mockUpdate).toHaveBeenCalledWith({ evidence: null });
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe("参加していない分野の申請", () => {
+  const FORBIDDEN = { ok: false, error: "この分野の申請を扱う権限がありません" };
+
+  beforeEach(() => {
+    mockMaybeSingle.mockResolvedValue({ data: null });
+  });
+
+  it("登録申請を承認できない", async () => {
+    const result = await approveEntrySubmission("sub-1");
+    expect(result).toEqual(FORBIDDEN);
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("登録申請を却下できない", async () => {
+    const result = await rejectEntrySubmission("sub-1");
+    expect(result).toEqual(FORBIDDEN);
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it("登録申請を編集できない", async () => {
+    const result = await updateSubmissionName("sub-1", "新しい名前");
+    expect(result).toEqual(FORBIDDEN);
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it("来て欲しい申請を承認できない", async () => {
+    const result = await approveRequestSubmission("req-sub-1");
+    expect(result).toEqual(FORBIDDEN);
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("来て欲しい申請を却下できない", async () => {
+    const result = await rejectRequestSubmission("req-sub-1");
+    expect(result).toEqual(FORBIDDEN);
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it("管理者なら参加していなくても承認できる", async () => {
+    mockGetCurrentModerator.mockResolvedValueOnce({ ...MOCK_MODERATOR, is_admin: true });
+    const result = await approveEntrySubmission("sub-1");
+    expect(result).toEqual({ ok: true });
+    expect(mockRpc).toHaveBeenCalled();
   });
 });
 

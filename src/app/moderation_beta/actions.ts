@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentModerator } from "src/lib/auth";
+import { getCurrentModerator, type Moderator } from "src/lib/auth";
 import { extractTwitterHandle } from "src/lib/twitterUrl";
 import { getSupabaseClient } from "src/lib/supabaseClient";
 import {
@@ -16,6 +16,19 @@ import type { Database } from "src/types/database";
 
 type EntrySubmissionUpdate = Database["public"]["Tables"]["entry_submissions"]["Update"];
 
+const FORBIDDEN: Result = { ok: false, error: "この分野の申請を扱う権限がありません" };
+
+async function canModerateField(moderator: Moderator, fieldId: string): Promise<boolean> {
+  if (moderator.is_admin) return true;
+  const { data } = await getSupabaseClient()
+    .from("field_memberships")
+    .select("id")
+    .eq("moderator_id", moderator.id)
+    .eq("field_id", fieldId)
+    .maybeSingle();
+  return data !== null;
+}
+
 // 登録申請を承認し、エントリーを公開リストに追加する。
 // 一連の書き込みは Postgres 関数（approve_entry_submission）内で1トランザクションとして実行する。
 // URL パースは純粋ロジックなので TS 側に残し、解決済みの twitter_handle を関数へ渡す。
@@ -27,10 +40,11 @@ export async function approveEntrySubmission(submissionId: string): Promise<Resu
 
   const { data: submission, error: fetchError } = await supabase
     .from("entry_submissions")
-    .select("twitter_url")
+    .select("twitter_url, field_id")
     .eq("id", submissionId)
     .single();
   if (fetchError || !submission) return { ok: false, error: "申請が見つかりません" };
+  if (!(await canModerateField(moderator, submission.field_id))) return FORBIDDEN;
 
   const twitterHandle = submission.twitter_url ? extractTwitterHandle(submission.twitter_url) : null;
 
@@ -56,13 +70,15 @@ export async function rejectEntrySubmission(submissionId: string): Promise<Resul
 
   const supabase = getSupabaseClient();
 
-  try {
-    const { data: submission } = await supabase
-      .from("entry_submissions")
-      .select("account_name, field_id")
-      .eq("id", submissionId)
-      .single();
+  const { data: submission } = await supabase
+    .from("entry_submissions")
+    .select("account_name, field_id")
+    .eq("id", submissionId)
+    .single();
+  if (!submission) return { ok: false, error: "申請が見つかりません" };
+  if (!(await canModerateField(moderator, submission.field_id))) return FORBIDDEN;
 
+  try {
     const { error } = await supabase
       .from("entry_submissions")
       .delete()
@@ -75,8 +91,8 @@ export async function rejectEntrySubmission(submissionId: string): Promise<Resul
       payload: {
         submission_id: submissionId,
         submission_type: "entry",
-        display_name: submission?.account_name ?? "",
-        field_id: submission?.field_id ?? null,
+        display_name: submission.account_name,
+        field_id: submission.field_id,
       },
     });
     if (logError) console.error("reject activity log failed:", logError);
@@ -99,6 +115,15 @@ async function updateEntrySubmissionFields(
   if (!moderator) return { ok: false, error: "ログインが必要です" };
 
   const supabase = getSupabaseClient();
+
+  const { data: submission } = await supabase
+    .from("entry_submissions")
+    .select("field_id")
+    .eq("id", submissionId)
+    .single();
+  if (!submission) return { ok: false, error: "申請が見つかりません" };
+  if (!(await canModerateField(moderator, submission.field_id))) return FORBIDDEN;
+
   try {
     const { error } = await supabase
       .from("entry_submissions")
@@ -156,7 +181,17 @@ export async function approveRequestSubmission(submissionId: string): Promise<Re
   const moderator = await getCurrentModerator();
   if (!moderator) return { ok: false, error: "ログインが必要です" };
 
-  const { error } = await getSupabaseClient().rpc("approve_request_submission", {
+  const supabase = getSupabaseClient();
+
+  const { data: submission } = await supabase
+    .from("request_submissions")
+    .select("field_id")
+    .eq("id", submissionId)
+    .single();
+  if (!submission) return { ok: false, error: "申請が見つかりません" };
+  if (!(await canModerateField(moderator, submission.field_id))) return FORBIDDEN;
+
+  const { error } = await supabase.rpc("approve_request_submission", {
     p_submission_id: submissionId,
     p_moderator_id: moderator.id,
   });
@@ -176,13 +211,15 @@ export async function rejectRequestSubmission(submissionId: string): Promise<Res
 
   const supabase = getSupabaseClient();
 
-  try {
-    const { data: submission } = await supabase
-      .from("request_submissions")
-      .select("display_name, field_id")
-      .eq("id", submissionId)
-      .single();
+  const { data: submission } = await supabase
+    .from("request_submissions")
+    .select("display_name, field_id")
+    .eq("id", submissionId)
+    .single();
+  if (!submission) return { ok: false, error: "申請が見つかりません" };
+  if (!(await canModerateField(moderator, submission.field_id))) return FORBIDDEN;
 
+  try {
     const { error } = await supabase
       .from("request_submissions")
       .delete()
@@ -195,8 +232,8 @@ export async function rejectRequestSubmission(submissionId: string): Promise<Res
       payload: {
         submission_id: submissionId,
         submission_type: "request",
-        display_name: submission?.display_name ?? "",
-        field_id: submission?.field_id ?? null,
+        display_name: submission.display_name,
+        field_id: submission.field_id,
       },
     });
     if (logError) console.error("reject activity log failed:", logError);
