@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { calcReviewCount, calcMemberCount } from "./moderationStats";
+import type { FieldMembership } from "src/types/moderation";
 
 describe("calcReviewCount", () => {
   it("全分野のとき、レビューした全件数を返す", () => {
@@ -23,11 +24,11 @@ describe("calcReviewCount", () => {
 });
 
 describe("calcMemberCount", () => {
-  const memberships = [
-    { moderator_id: "mod-1", field_id: "tech", moderators: { is_admin: false } },
-    { moderator_id: "mod-2", field_id: "tech", moderators: { is_admin: false } },
-    { moderator_id: "mod-2", field_id: "sports", moderators: { is_admin: false } },
-    { moderator_id: "mod-3", field_id: "sports", moderators: { is_admin: false } },
+  const memberships: FieldMembership[] = [
+    { moderator_id: "mod-1", field_id: "tech", role: "contributor", moderators: { is_admin: false, display_name: "", handle: "" } },
+    { moderator_id: "mod-2", field_id: "tech", role: "contributor", moderators: { is_admin: false, display_name: "", handle: "" } },
+    { moderator_id: "mod-2", field_id: "sports", role: "contributor", moderators: { is_admin: false, display_name: "", handle: "" } },
+    { moderator_id: "mod-3", field_id: "sports", role: "contributor", moderators: { is_admin: false, display_name: "", handle: "" } },
   ];
 
   it("全分野のとき、ユニークなメンバー数 + 管理者数を返す", () => {
@@ -39,17 +40,17 @@ describe("calcMemberCount", () => {
   });
 
   it("分野フィルター中、同一人物が複数エントリあってもカウントは1", () => {
-    const dup = [
-      { moderator_id: "mod-1", field_id: "tech", moderators: { is_admin: false } },
-      { moderator_id: "mod-1", field_id: "tech", moderators: { is_admin: false } },
+    const dup: FieldMembership[] = [
+      { moderator_id: "mod-1", field_id: "tech", role: "contributor", moderators: { is_admin: false, display_name: "", handle: "" } },
+      { moderator_id: "mod-1", field_id: "tech", role: "contributor", moderators: { is_admin: false, display_name: "", handle: "" } },
     ];
     expect(calcMemberCount(dup, 0, "tech")).toBe(1);
   });
 
   it("分野フィルター中、管理者フラグのあるメンバーはカウントしない", () => {
-    const withAdmin = [
-      { moderator_id: "mod-1", field_id: "tech", moderators: { is_admin: false } },
-      { moderator_id: "admin-1", field_id: "tech", moderators: { is_admin: true } },
+    const withAdmin: FieldMembership[] = [
+      { moderator_id: "mod-1", field_id: "tech", role: "contributor", moderators: { is_admin: false, display_name: "", handle: "" } },
+      { moderator_id: "admin-1", field_id: "tech", role: "contributor", moderators: { is_admin: true, display_name: "", handle: "" } },
     ];
     expect(calcMemberCount(withAdmin, 1, "tech")).toBe(1);
   });

@@ -37,6 +37,18 @@ const supabase = createClient<Database>(
   console.log(`request_submissions: ${requestSubmissions.length} 件削除`);
   requestSubmissions.forEach((r) => console.log(`  - ${r.display_name} (${r.id})`));
 
+  const { data: activities, error: activitiesError } = await supabase
+    .from("activities")
+    .delete()
+    .or("payload->>display_name.like.[テスト]%,payload->>name.like.[テスト]%")
+    .select("id");
+
+  if (activitiesError) {
+    console.error("activities の削除に失敗:", activitiesError.message);
+    process.exit(1);
+  }
+  console.log(`activities: ${activities.length} 件削除`);
+
   // 承認済みのレコードを削除（accounts に紐づく requests・entries・account_fields・evidences も含む）
   const { data: accounts, error: accountsError } = await supabase
     .from("accounts")

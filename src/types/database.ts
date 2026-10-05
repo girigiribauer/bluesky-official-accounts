@@ -613,6 +613,7 @@ export type Database = {
     Functions: {
       approve_entry_submission: {
         Args: {
+          p_kind: string
           p_moderator_id: string
           p_submission_id: string
           p_twitter_handle?: string

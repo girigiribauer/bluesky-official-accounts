@@ -10,7 +10,7 @@ export default async function ModerationBetaPage({
   const { field } = await searchParams;
   if (!field) {
     const moderator = await getCurrentModerator();
-    if (moderator) {
+    if (moderator && !moderator.is_admin) {
       const { data } = await getSupabaseClient()
         .from("field_memberships")
         .select("field_id")

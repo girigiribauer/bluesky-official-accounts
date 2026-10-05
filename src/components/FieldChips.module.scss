@@ -13,7 +13,7 @@
   gap: 5px;
   padding: 4px 5px;
   border-radius: 4px;
-  font-size: 0.75rem;
+  font-size: rem(12px);
   font-family: 'Noto Sans JP', sans-serif;
   font-weight: 700;
   background: var(--color-primary-lighter3);
@@ -25,7 +25,7 @@
   text-align: left;
 
   @include mq(l) {
-    font-size: 0.875rem;
+    font-size: rem(14px);
   }
 }
 
@@ -44,11 +44,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
+  width: rem(14px);
+  height: rem(14px);
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 50%;
   border: 1px solid var(--color-primary-lighter);
   color: var(--color-primary-lighter);
-  font-size: 8px;
+  font-size: rem(8px);
 }

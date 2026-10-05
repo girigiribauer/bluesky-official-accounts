@@ -1,0 +1,78 @@
+@import 'src/_mixin';
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.title {
+  margin: 0;
+  font-size: rem(18px);
+  font-weight: 700;
+  color: var(--color-black);
+}
+
+.reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: rem(14px);
+  font-weight: 700;
+  color: var(--color-black);
+}
+
+.reason {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: rem(14px);
+  color: var(--color-black);
+  cursor: pointer;
+}
+
+.note {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--color-link-lighter);
+  border-radius: 2px;
+  font-family: inherit;
+  font-size: rem(14px);
+  resize: vertical;
+}
+
+.submit {
+  align-self: center;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  width: rem(120px);
+  height: rem(40px);
+  border: none;
+  border-radius: 2px;
+  background: var(--color-attention);
+  font-family: inherit;
+  font-size: rem(16px);
+  font-weight: 900;
+  color: var(--color-white);
+  cursor: pointer;
+}
+
+.error {
+  margin: 0;
+  font-size: rem(14px);
+  line-height: 1.4;
+  color: var(--color-attention);
+}

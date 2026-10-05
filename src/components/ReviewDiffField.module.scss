@@ -1,0 +1,207 @@
+@import 'src/_mixin';
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.label {
+  margin: 0;
+  font-size: rem(16px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-black);
+}
+
+.diff {
+  position: relative;
+  display: flex;
+  max-width: 100%;
+  flex-direction: column;
+  padding-right: 22px;
+  box-sizing: border-box;
+}
+
+.textDiff {
+  width: rem(380px);
+}
+
+.multitextDiff {
+  width: rem(500px);
+}
+
+.xAccountDiff,
+.blueskyAccountDiff,
+.transitionDiff,
+.classificationDiff {
+  width: fit-content;
+
+  .value {
+    white-space: nowrap;
+  }
+}
+
+.xAccountDiff,
+.blueskyAccountDiff {
+  min-width: rem(173px);
+}
+
+.transitionDiff {
+  min-width: rem(158px);
+}
+
+.classificationDiff {
+  min-width: rem(181px);
+
+  .chipBox {
+    padding: 2px 0;
+  }
+}
+
+.row {
+  display: flex;
+}
+
+.mark {
+  display: flex;
+  width: rem(14px);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  font-size: rem(10px);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--color-white);
+}
+
+.tail {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+}
+
+.minus {
+  .mark {
+    background: var(--color-attention);
+  }
+
+  .tail {
+    background: var(--color-attention-pale);
+  }
+}
+
+.plus {
+  .mark {
+    background: var(--color-secondary);
+  }
+
+  .tail {
+    background: var(--color-secondary-bg);
+  }
+}
+
+.same {
+  .mark {
+    background: var(--color-black-lighter);
+  }
+
+  .tail {
+    background: var(--color-black-lighter2);
+  }
+}
+
+.value {
+  min-width: 0;
+  font-size: rem(12px);
+  font-weight: 700;
+  line-height: rem(22px);
+  color: var(--color-black);
+  overflow-wrap: anywhere;
+}
+
+.input {
+  width: 100%;
+  flex: 1;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: inset 0 -1px 0 var(--color-link);
+  font-family: inherit;
+  outline: none;
+}
+
+.textarea {
+  display: block;
+  resize: vertical;
+}
+
+.select {
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.accountIcon {
+  display: flex;
+  height: rem(22px);
+  flex-shrink: 0;
+  align-items: center;
+
+  img {
+    width: rem(16px);
+    height: rem(16px);
+  }
+}
+
+.chipBox {
+  display: flex;
+  padding: 1px 0;
+}
+
+.status {
+  padding: 4px 8px;
+  font-size: rem(12px);
+  line-height: rem(12px);
+}
+
+.classificationChip {
+  min-width: rem(121px);
+  box-sizing: content-box;
+  white-space: nowrap;
+  padding: 1px 8px;
+  background: var(--color-primary-lighter2);
+  font-size: rem(12px);
+  font-weight: 700;
+  line-height: rem(16px);
+  color: var(--color-primary-darker);
+}
+
+.edit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  width: rem(22px);
+  height: rem(22px);
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: none;
+
+  i {
+    font-size: rem(14px);
+    color: var(--color-link);
+  }
+}
+
+.error {
+  margin: 0;
+  font-size: rem(14px);
+  line-height: 1.4;
+  color: var(--color-attention);
+}

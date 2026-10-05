@@ -1,0 +1,76 @@
+@import 'src/_mixin';
+
+.separator {
+  width: 100%;
+  height: 2px;
+  margin: 0;
+  border: none;
+  background: var(--color-secondary-bg);
+}
+
+.back {
+  display: flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  font-size: rem(14px);
+  line-height: rem(16px);
+  color: var(--color-black-lighter);
+  text-decoration: underline;
+}
+
+.backArrow {
+  flex-shrink: 0;
+}
+
+.contents {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.submit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.reject {
+  align-self: flex-end;
+  width: rem(90px);
+  height: rem(26px);
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: var(--color-attention);
+  font-family: inherit;
+  font-size: rem(12px);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--color-white);
+  cursor: pointer;
+}
+
+.approve {
+  width: rem(200px);
+  height: rem(40px);
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: var(--color-secondary);
+  font-family: inherit;
+  font-size: rem(16px);
+  font-weight: 900;
+  line-height: rem(22px);
+  color: var(--color-white);
+  cursor: pointer;
+}
+
+.error {
+  margin: 0;
+  font-size: rem(14px);
+  line-height: 1.4;
+  color: var(--color-attention);
+}

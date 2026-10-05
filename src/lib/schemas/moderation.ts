@@ -37,6 +37,26 @@ export const updateSubmissionTwitterUrlSchema = z.object({
   ),
 });
 
+export const REJECT_REASON_LABELS = {
+  criteria: "基準を満たさない",
+  incorrect: "情報が正しくない",
+  duplicate: "重複",
+  other: "その他",
+} as const;
+
+export type RejectReason = keyof typeof REJECT_REASON_LABELS;
+
+export const rejectReasonSchema = z
+  .object({
+    reason: z.enum(Object.keys(REJECT_REASON_LABELS) as [RejectReason, ...RejectReason[]], {
+      error: "却下の理由を選んでください",
+    }),
+    note: z.string().trim().max(500),
+  })
+  .refine((v) => v.reason !== "other" || v.note.length > 0, {
+    message: "その他のときは補足を書いてください",
+  });
+
 export const addEvidenceSchema = z.object({
   content: z.string().trim().min(1, "根拠を入力してください").max(2000),
 });

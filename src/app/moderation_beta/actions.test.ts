@@ -51,6 +51,8 @@ const {
   setSubmissionClassification,
 } = await import("./actions");
 
+const REASON = { reason: "criteria", note: "" };
+
 const MOCK_MODERATOR = {
   id: "mod-1",
   handle: "testmod",
@@ -131,12 +133,24 @@ describe("approveEntrySubmission", () => {
 describe("rejectEntrySubmission", () => {
   it("未ログインのとき、エラーを返す", async () => {
     mockGetCurrentModerator.mockResolvedValueOnce(null);
-    const result = await rejectEntrySubmission("sub-1");
+    const result = await rejectEntrySubmission("sub-1", REASON);
     expect(result).toEqual({ ok: false, error: "ログインが必要です" });
   });
 
+  it("理由が選ばれていないとき、削除せずにエラーを返す", async () => {
+    const result = await rejectEntrySubmission("sub-1", { reason: "", note: "" });
+    expect(result).toEqual({ ok: false, error: "却下の理由を選んでください" });
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it("理由がその他で補足が空のとき、削除せずにエラーを返す", async () => {
+    const result = await rejectEntrySubmission("sub-1", { reason: "other", note: " " });
+    expect(result).toEqual({ ok: false, error: "その他のときは補足を書いてください" });
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
   it("正常なとき、登録申請を削除する", async () => {
-    const result = await rejectEntrySubmission("sub-1");
+    const result = await rejectEntrySubmission("sub-1", REASON);
     expect(result).toEqual({ ok: true });
     expect(mockFrom).toHaveBeenCalledWith("entry_submissions");
     expect(mockDelete).toHaveBeenCalled();
@@ -173,12 +187,18 @@ describe("approveRequestSubmission", () => {
 describe("rejectRequestSubmission", () => {
   it("未ログインのとき、エラーを返す", async () => {
     mockGetCurrentModerator.mockResolvedValueOnce(null);
-    const result = await rejectRequestSubmission("req-sub-1");
+    const result = await rejectRequestSubmission("req-sub-1", REASON);
     expect(result).toEqual({ ok: false, error: "ログインが必要です" });
   });
 
+  it("理由が選ばれていないとき、削除せずにエラーを返す", async () => {
+    const result = await rejectRequestSubmission("req-sub-1", { reason: "", note: "" });
+    expect(result).toEqual({ ok: false, error: "却下の理由を選んでください" });
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
   it("正常なとき、来て欲しいアカウント申請を削除する", async () => {
-    const result = await rejectRequestSubmission("req-sub-1");
+    const result = await rejectRequestSubmission("req-sub-1", REASON);
     expect(result).toEqual({ ok: true });
     expect(mockFrom).toHaveBeenCalledWith("request_submissions");
     expect(mockDelete).toHaveBeenCalled();
@@ -299,7 +319,7 @@ describe("参加していない分野の申請", () => {
   });
 
   it("登録申請を却下できない", async () => {
-    const result = await rejectEntrySubmission("sub-1");
+    const result = await rejectEntrySubmission("sub-1", REASON);
     expect(result).toEqual(FORBIDDEN);
     expect(mockDelete).not.toHaveBeenCalled();
   });
@@ -317,7 +337,7 @@ describe("参加していない分野の申請", () => {
   });
 
   it("来て欲しい申請を却下できない", async () => {
-    const result = await rejectRequestSubmission("req-sub-1");
+    const result = await rejectRequestSubmission("req-sub-1", REASON);
     expect(result).toEqual(FORBIDDEN);
     expect(mockDelete).not.toHaveBeenCalled();
   });

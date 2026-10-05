@@ -1,0 +1,22 @@
+@import 'src/_mixin';
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-white);
+
+  &[data-size="16"] {
+    width: rem(16px);
+    height: rem(16px);
+    font-size: rem(12px);
+  }
+
+  &[data-size="20"] {
+    width: rem(20px);
+    height: rem(20px);
+    font-size: rem(15px);
+  }
+}

@@ -108,6 +108,18 @@ function makeRegisterRequest(body: object) {
   });
 }
 
+async function latestPayload(action: "approve" | "reject") {
+  const { data } = await db()
+    .from("activities")
+    .select("payload")
+    .eq("moderator_id", TEST_MODERATOR_ID)
+    .eq("action", action)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  return data!.payload as { kind: string; submission: Record<string, string | null>; published?: Record<string, string | null> | null };
+}
+
 async function createPendingSubmission(suffix: string) {
   const { data: submission } = await db()
     .from("entry_submissions")
@@ -190,6 +202,71 @@ describe("登録フロー", () => {
   });
 });
 
+describe("登録フロー（既存アカウントの情報更新 B02b）", () => {
+  const did = "did:plc:integ-reg-existing";
+  let accountId: string;
+  let classificationId: string;
+
+  beforeAll(async () => {
+    const { data: classification } = await db()
+      .from("classifications")
+      .select("id")
+      .eq("field_id", "business")
+      .limit(1)
+      .single();
+    classificationId = classification!.id;
+    const { data: account } = await db()
+      .from("accounts")
+      .insert({ display_name: "[テスト] 既存アカウント B02b" })
+      .select("id")
+      .single();
+    accountId = account!.id;
+    await db().from("entries").insert({
+      account_id: accountId,
+      bluesky_did: did,
+      bluesky_handle: "existing-b02b.bsky.social",
+      transition_status: "dual_active",
+      approved_at: new Date().toISOString(),
+    });
+    await db().from("account_fields").insert({ account_id: accountId, field_id: "business", classification_id: classificationId });
+  });
+
+  afterAll(async () => {
+    await cleanupAccount(accountId);
+  });
+
+  const request = (fields: string[]) =>
+    makeRegisterRequest({
+      did,
+      handle: "existing-b02b.bsky.social",
+      accountName: "[テスト] 既存アカウント B02b",
+      fields,
+      migrationStatus: "migrated",
+      twitterUrl: "https://x.com/existing_b02b",
+      evidence: "",
+    });
+
+  it("同じ分野に載っているアカウントの申請は、今の分類を引き継ぐ", async () => {
+    try {
+      expect((await registerPOST(request(["business"]))).status).toBe(200);
+      const { data } = await db().from("entry_submissions").select("classification_id").eq("bluesky_did", did).single();
+      expect(data?.classification_id).toBe(classificationId);
+    } finally {
+      await cleanupSubmissionByDid(did);
+    }
+  });
+
+  it("別の分野への申請は、分類を引き継がず未分類になる", async () => {
+    try {
+      expect((await registerPOST(request(["tech"]))).status).toBe(200);
+      const { data } = await db().from("entry_submissions").select("classification_id").eq("bluesky_did", did).single();
+      expect(data?.classification_id).toBeNull();
+    } finally {
+      await cleanupSubmissionByDid(did);
+    }
+  });
+});
+
 describe("承認フロー", () => {
   it("申請を承認すると accounts・entries・account_fields・evidences が作成され申請が削除される", async () => {
     const { submissionId, blueskyDid } = await createPendingSubmission("approve-1");
@@ -256,6 +333,18 @@ describe("承認フロー", () => {
       expect(approvePayload.account_id).toBe(accountId);
       expect(approvePayload.display_name).toBe("[テスト] 公式アカウント approve-1");
       expect(approvePayload.field_id).toBe("business");
+      const detail = await latestPayload("approve");
+      expect(detail.kind).toBe("entry_new");
+      expect(detail.submission).toEqual({
+        account_name: "[テスト] 公式アカウント approve-1",
+        bluesky_did: blueskyDid,
+        bluesky_handle: "test-approve-1.bsky.social",
+        twitter_handle: null,
+        transition_status: "dual_active",
+        field_id: "business",
+        classification_name: null,
+        evidence: "テスト用根拠",
+      });
     } finally {
       await cleanupByDid(blueskyDid);
     }
@@ -267,7 +356,7 @@ describe("却下フロー", () => {
     const { submissionId } = await createPendingSubmission("reject-1");
 
     try {
-      const result = await rejectEntrySubmission(submissionId);
+      const result = await rejectEntrySubmission(submissionId, { reason: "incorrect", note: "ハンドルが別人" });
       expect(result).toEqual({ ok: true });
 
       // entry_submissions は削除されているはず
@@ -286,11 +375,17 @@ describe("却下フロー", () => {
         .eq("action", "reject");
       expect(activities).toHaveLength(1);
       expect(activities![0].moderator_id).toBe(TEST_MODERATOR_ID);
-      const rejectPayload = activities![0].payload as { submission_id: string; submission_type: string; display_name: string; field_id: string };
+      const rejectPayload = activities![0].payload as { submission_id: string; submission_type: string; display_name: string; field_id: string; reason: string; reason_note: string };
+      expect(rejectPayload.reason).toBe("incorrect");
+      expect(rejectPayload.reason_note).toBe("ハンドルが別人");
       expect(rejectPayload.submission_id).toBe(submissionId);
       expect(rejectPayload.submission_type).toBe("entry");
       expect(rejectPayload.display_name).toBe("[テスト] 公式アカウント reject-1");
       expect(rejectPayload.field_id).toBe("business");
+      const detail = activities![0].payload as Awaited<ReturnType<typeof latestPayload>>;
+      expect(detail.kind).toBe("entry_new");
+      expect(detail.submission.bluesky_handle).toBe("test-reject-1.bsky.social");
+      expect(detail.submission.evidence).toBe("テスト用根拠");
     } finally {
       await db().from("activities").delete().eq("moderator_id", TEST_MODERATOR_ID);
     }
@@ -355,6 +450,7 @@ describe("分野追加フロー (A06承認・D05)", () => {
       expect(fieldIds).toContain("business");
       expect(fieldIds).toContain("tech");
       expect(fields).toHaveLength(2);
+      expect((await latestPayload("approve")).kind).toBe("entry_add_field");
     } finally {
       await db().from("entry_submissions").delete().eq("id", submissionId);
       await cleanupAccount(accountId);
@@ -461,6 +557,13 @@ describe("来て欲しい申請フロー", () => {
       const payload = activities![0].payload as { field_id: string; display_name: string };
       expect(payload.field_id).toBe("entertainment");
       expect(payload.display_name).toBe("[テスト] 来てほしい承認アカウント");
+      const detail = await latestPayload("approve");
+      expect(detail.kind).toBe("request_new");
+      expect(detail.submission).toEqual({
+        display_name: "[テスト] 来てほしい承認アカウント",
+        twitter_handle: twitterHandle,
+        field_id: "entertainment",
+      });
 
       // cleanup
       if (request?.account_id) await cleanupAccount(request.account_id);
@@ -531,7 +634,7 @@ describe("来て欲しい申請フロー", () => {
     const submissionId = submission!.id;
 
     try {
-      const result = await rejectRequestSubmission(submissionId);
+      const result = await rejectRequestSubmission(submissionId, { reason: "duplicate", note: "" });
       expect(result).toEqual({ ok: true });
 
       // request_submissions は削除されているはず
@@ -549,10 +652,19 @@ describe("来て欲しい申請フロー", () => {
         .eq("moderator_id", TEST_MODERATOR_ID)
         .eq("action", "reject");
       expect(activities).toHaveLength(1);
-      const payload = activities![0].payload as { submission_type: string; display_name: string; field_id: string };
+      const payload = activities![0].payload as { submission_type: string; display_name: string; field_id: string; reason: string; reason_note: string | null };
+      expect(payload.reason).toBe("duplicate");
+      expect(payload.reason_note).toBeNull();
       expect(payload.submission_type).toBe("request");
       expect(payload.display_name).toBe("[テスト] 来てほしい却下アカウント");
       expect(payload.field_id).toBe("music");
+      const detail = activities![0].payload as Awaited<ReturnType<typeof latestPayload>>;
+      expect(detail.kind).toBe("request_new");
+      expect(detail.submission).toEqual({
+        display_name: "[テスト] 来てほしい却下アカウント",
+        twitter_handle: "test_req_reject",
+        field_id: "music",
+      });
     } finally {
       await db().from("activities").delete().eq("moderator_id", TEST_MODERATOR_ID);
       await db().from("request_submissions").delete().eq("id", submissionId);
@@ -751,6 +863,15 @@ describe("既存アカウント情報更新フロー (D02)", () => {
       expect(allEntries).toHaveLength(1);
       expect(allEntries![0].bluesky_handle).toBe("d02-new.bsky.social");
       expect(allEntries![0].transition_status).toBe("migrated");
+      const detail = await latestPayload("approve");
+      expect(detail.kind).toBe("entry_update");
+      expect(detail.published).toEqual({
+        account_name: "[テスト] D02アカウント",
+        bluesky_handle: "d02-old.bsky.social",
+        twitter_handle: null,
+        transition_status: "dual_active",
+        classification_name: null,
+      });
 
       // entry_submissions は削除されているはず
       const { data: deleted } = await db()
@@ -759,6 +880,63 @@ describe("既存アカウント情報更新フロー (D02)", () => {
         .eq("id", submissionId)
         .maybeSingle();
       expect(deleted).toBeNull();
+    } finally {
+      await db().from("entry_submissions").delete().eq("id", submissionId);
+      await cleanupAccount(accountId);
+    }
+  });
+});
+
+describe("既存アカウント情報更新フロー (E02 分類)", () => {
+  it("同じ分野で未分類の申請を承認すると、公開中の分類も未分類になる", async () => {
+    const blueskyDid = "did:plc:test-e02-class";
+    const { data: classification } = await db()
+      .from("classifications")
+      .select("id")
+      .eq("field_id", "business")
+      .limit(1)
+      .single();
+
+    const { data: account } = await db()
+      .from("accounts")
+      .insert({ display_name: "[テスト] E02分類アカウント" })
+      .select("id")
+      .single();
+    const accountId = account!.id;
+
+    await db().from("entries").insert({
+      account_id: accountId,
+      bluesky_did: blueskyDid,
+      bluesky_handle: "e02-class.bsky.social",
+      transition_status: "dual_active",
+      approved_at: new Date().toISOString(),
+    });
+    await db().from("account_fields").insert({ account_id: accountId, field_id: "business", classification_id: classification!.id });
+
+    const { data: submission } = await db()
+      .from("entry_submissions")
+      .insert({
+        account_name: "[テスト] E02分類アカウント",
+        bluesky_did: blueskyDid,
+        bluesky_handle: "e02-class.bsky.social",
+        field_id: "business",
+        transition_status: "dual_active",
+      })
+      .select("id")
+      .single();
+    const submissionId = submission!.id;
+
+    try {
+      const result = await approveEntrySubmission(submissionId);
+      expect(result).toEqual({ ok: true });
+
+      const { data: fields } = await db()
+        .from("account_fields")
+        .select("classification_id")
+        .eq("account_id", accountId)
+        .eq("field_id", "business")
+        .single();
+      expect(fields?.classification_id).toBeNull();
     } finally {
       await db().from("entry_submissions").delete().eq("id", submissionId);
       await cleanupAccount(accountId);
@@ -831,6 +1009,7 @@ describe("来て欲しいリスト紐付き承認フロー (D03)", () => {
         .eq("bluesky_did", blueskyDid)
         .single();
       expect(entry).not.toBeNull();
+      expect((await latestPayload("approve")).kind).toBe("request_to_entry");
     } finally {
       await db().from("entry_submissions").delete().eq("id", submissionId);
       await db().from("requests").delete().eq("id", requestId);

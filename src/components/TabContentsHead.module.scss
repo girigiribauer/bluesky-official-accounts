@@ -1,0 +1,19 @@
+@import 'src/_mixin';
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: rem(14px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-secondary-darker);
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: rem(14px);
+    background: var(--color-secondary-mid);
+  }
+}

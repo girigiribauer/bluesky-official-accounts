@@ -1,0 +1,55 @@
+@import 'src/_mixin';
+
+.tabs {
+  display: flex;
+  max-width: 100%;
+  align-self: flex-start;
+  align-items: center;
+  background: var(--color-black-lighter2);
+}
+
+.tab {
+  box-sizing: border-box;
+  display: flex;
+  overflow: hidden;
+  width: rem(100px);
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 10px 0;
+  border: none;
+  appearance: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.tabActive {
+  background: var(--color-secondary-mid);
+  color: var(--color-white);
+
+  .tabLabel {
+    letter-spacing: -0.1em;
+  }
+
+  .tabIcon {
+    font-size: rem(14px);
+  }
+}
+
+.tabInactive {
+  background: var(--color-black-lighter);
+  color: var(--color-black-lighter3);
+}
+
+.tabLabel {
+  font-size: rem(16px);
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tabIcon {
+  font-size: rem(16px);
+  line-height: 1;
+}

@@ -14,3 +14,16 @@ export const formatDateTime = (isoString: string): string => {
   if (Number.isNaN(d.getTime())) return "-";
   return formatter.format(d);
 };
+
+const dateFormatter = new Intl.DateTimeFormat("ja-JP", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: "Asia/Tokyo",
+});
+
+export const formatDate = (isoString: string): string => {
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return "-";
+  return dateFormatter.format(d);
+};

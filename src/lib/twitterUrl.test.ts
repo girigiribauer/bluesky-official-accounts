@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isValidTwitterUrl, normalizeTwitterUrl, extractTwitterHandle } from "./twitterUrl";
+import { isValidTwitterUrl, normalizeTwitterUrl, extractTwitterHandle, twitterUrlFromHandle } from "./twitterUrl";
 
 describe("isValidTwitterUrl", () => {
   it("x.com URL を有効と判定する", () => {
@@ -84,5 +84,19 @@ describe("extractTwitterHandle", () => {
 
   it("空文字は null を返す", () => {
     expect(extractTwitterHandle("")).toBeNull();
+  });
+});
+
+describe("twitterUrlFromHandle", () => {
+  it("ハンドルから x.com の URL を作る", () => {
+    expect(twitterUrlFromHandle("nikkei")).toBe("https://x.com/nikkei");
+  });
+
+  it("先頭の @ と前後の空白は取り除く", () => {
+    expect(twitterUrlFromHandle(" @nikkei ")).toBe("https://x.com/nikkei");
+  });
+
+  it("空のハンドルなら空文字を返す", () => {
+    expect(twitterUrlFromHandle("  ")).toBe("");
   });
 });

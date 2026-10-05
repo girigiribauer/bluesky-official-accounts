@@ -1,0 +1,23 @@
+@import 'src/_mixin';
+
+.chip {
+  display: inline-flex;
+  align-items: flex-end;
+  padding: 0 5px;
+  background: var(--color-black-lighter3);
+}
+
+.label,
+.unit {
+  font-size: rem(12px);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-black);
+}
+
+.count {
+  font-size: rem(20px);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--color-attention);
+}

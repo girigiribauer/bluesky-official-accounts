@@ -4,6 +4,7 @@ import { ModalProvider } from "src/components/ModalProvider";
 import { ModalContents } from "src/components/ModalContents";
 import { getCurrentModerator } from "src/lib/auth";
 import { getSupabaseClient } from "src/lib/supabaseClient";
+import { attachPublishedEntry, PUBLISHED_ENTRY_SELECT, type PublishedRow } from "src/lib/attachPublishedEntry";
 import type { ReviewSubmission, RequestSubmission, Activity, FieldMembership, Classification } from "src/types/moderation";
 
 async function getPendingEntrySubmissions(fieldIds: string[] | null): Promise<ReviewSubmission[]> {
@@ -12,22 +13,17 @@ async function getPendingEntrySubmissions(fieldIds: string[] | null): Promise<Re
     .select("*, classifications(id, name)");
   if (fieldIds) query = query.in("field_id", fieldIds);
   const { data } = await query.order("created_at", { ascending: false });
-  const submissions = (data ?? []) as unknown as (ReviewSubmission & { existing_bluesky_handle: null })[];
+  const submissions = (data ?? []) as unknown as Omit<ReviewSubmission, "existing" | "kind">[];
 
   const dids = submissions.map((s) => s.bluesky_did).filter(Boolean);
-  if (dids.length === 0) return submissions;
+  const { data: publishedRows } = dids.length
+    ? await getSupabaseClient()
+        .from("entries")
+        .select(PUBLISHED_ENTRY_SELECT)
+        .in("bluesky_did", dids)
+    : { data: [] };
 
-  const { data: existingEntries } = await getSupabaseClient()
-    .from("entries")
-    .select("bluesky_did, bluesky_handle")
-    .in("bluesky_did", dids);
-
-  const existingMap = new Map((existingEntries ?? []).map((e) => [e.bluesky_did, e.bluesky_handle]));
-
-  return submissions.map((s) => ({
-    ...s,
-    existing_bluesky_handle: existingMap.get(s.bluesky_did) ?? null,
-  }));
+  return attachPublishedEntry(submissions, (publishedRows ?? []) as PublishedRow[]);
 }
 
 async function getPendingRequestSubmissions(fieldIds: string[] | null): Promise<RequestSubmission[]> {
@@ -43,9 +39,8 @@ async function getRecentActivities(): Promise<Activity[]> {
   const { data } = await getSupabaseClient()
     .from("activities")
     .select("id, action, created_at, payload, moderators(handle, display_name)")
-    .in("action", ["approve", "reject"])
     .order("created_at", { ascending: false })
-    .limit(10);
+    .limit(100);
   return (data ?? []) as Activity[];
 }
 
@@ -64,7 +59,7 @@ async function getModeratorReviewFieldIds(moderatorId: string): Promise<(string 
 async function getFieldMemberships(): Promise<FieldMembership[]> {
   const { data } = await getSupabaseClient()
     .from("field_memberships")
-    .select("moderator_id, field_id, moderators!inner(is_admin)");
+    .select("moderator_id, field_id, role, moderators!inner(is_admin, display_name, handle)");
   return (data ?? []) as FieldMembership[];
 }
 

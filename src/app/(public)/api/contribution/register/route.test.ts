@@ -2,11 +2,21 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const mockMaybeSingle = vi.fn();
+const mockPublishedMaybeSingle = vi.fn();
 const mockInsert = vi.fn();
 
 vi.mock("src/lib/supabaseClient", () => ({
   getSupabaseClient: vi.fn(() => ({
     from: vi.fn((table: string) => {
+      if (table === "entries") {
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              maybeSingle: mockPublishedMaybeSingle,
+            })),
+          })),
+        };
+      }
       if (table === "requests") {
         return {
           select: vi.fn(() => ({
@@ -55,6 +65,7 @@ describe("POST /api/contribution/register", () => {
   beforeEach(() => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     mockMaybeSingle.mockResolvedValue({ data: null });
+    mockPublishedMaybeSingle.mockResolvedValue({ data: null });
     mockInsert.mockResolvedValue({ error: null });
   });
 
@@ -118,6 +129,27 @@ describe("POST /api/contribution/register", () => {
     expect(mockInsert).toHaveBeenCalledWith(
       expect.objectContaining({ request_id: null })
     );
+  });
+
+  it("同じ分野に載っているアカウントの申請は、今の分類を入れてinsertする", async () => {
+    mockPublishedMaybeSingle.mockResolvedValueOnce({
+      data: { accounts: { account_fields: [{ field_id: "tech", classification_id: "class-1" }] } },
+    });
+    await POST(makeRequest(validBody));
+    expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({ classification_id: "class-1" }));
+  });
+
+  it("別の分野にしか載っていないアカウントの申請は、分類を空にしてinsertする", async () => {
+    mockPublishedMaybeSingle.mockResolvedValueOnce({
+      data: { accounts: { account_fields: [{ field_id: "business", classification_id: "class-1" }] } },
+    });
+    await POST(makeRequest(validBody));
+    expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({ classification_id: null }));
+  });
+
+  it("まだ公開されていないアカウントの申請は、分類を空にしてinsertする", async () => {
+    await POST(makeRequest(validBody));
+    expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({ classification_id: null }));
   });
 
   it("Supabase insert が失敗したら500を返す", async () => {

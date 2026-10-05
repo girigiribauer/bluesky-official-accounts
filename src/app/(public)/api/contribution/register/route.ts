@@ -41,6 +41,14 @@ export async function POST(req: NextRequest) {
       requestId = request?.id ?? null;
     }
 
+    const { data: published } = await supabase
+      .from("entries")
+      .select("accounts(account_fields(field_id, classification_id))")
+      .eq("bluesky_did", did)
+      .maybeSingle();
+    const classificationId =
+      published?.accounts?.account_fields.find((f) => f.field_id === fieldId)?.classification_id ?? null;
+
     const { error } = await supabase.from("entry_submissions").insert({
       account_name: accountName.trim(),
       bluesky_did: did,
@@ -50,6 +58,7 @@ export async function POST(req: NextRequest) {
       transition_status: migrationStatus,
       evidence: evidence.trim() || null,
       request_id: requestId,
+      classification_id: classificationId,
     });
 
     if (error) throw error;
