@@ -21,6 +21,12 @@ cp .env.local.example .env.local
 # .env.local を編集して各キーを設定
 ```
 
+> **注意**: 本番に接続するときは `.env.production.op` を使う。値は 1Password の `Automation/bluesky-official-accounts` にある。
+>
+> ```bash
+> op run --env-file=.env.production.op -- npm run db:push
+> ```
+
 ### 開発環境の起動
 
 DB と Next.js は別々に起動します。
