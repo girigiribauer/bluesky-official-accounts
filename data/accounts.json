@@ -1,5 +1,5 @@
 {
-  "updatedTime": "2026-12-10T23:53:21.410Z",
+  "updatedTime": "2026-12-11T14:26:03.483Z",
   "total": 3525,
   "checkedTotal": 2598,
   "customDomainAccounts": 446,
@@ -54450,13 +54450,13 @@
     {
       "id": "e75861ff-7d47-47cb-b2d8-bcec1a2b880e",
       "name": "大蔵財務協会",
-      "status": "account_created",
+      "status": "dual_active",
       "twitter": "https://x.com/zaikyo",
       "bluesky": "https://bsky.app/profile/www.zaikyo.or.jp",
       "blueskyDid": "did:plc:u454ok6px3u5p2pqlsefmf6i",
-      "source": "公式サイトのドメインを利用。",
+      "source": "X/Twitter プロフィールに記載あり",
       "createdTime": "2026-03-23T01:05:00+00:00",
-      "updatedTime": "2026-05-07T06:16:04.420888+00:00",
+      "updatedTime": "2026-12-11T01:49:21.971825+00:00",
       "fields": [
         {
           "fieldId": "publishing",
