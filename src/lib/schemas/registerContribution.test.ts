@@ -133,6 +133,23 @@ describe("registerContributionSchema", () => {
       });
       expect(result.success).toBe(false);
     });
+
+    it("有効な分野でも2つなら拒否する", () => {
+      const result = registerContributionSchema.safeParse({
+        ...validBase,
+        fields: ["tech", "tech"],
+      });
+      expect(result.success).toBe(false);
+    });
+
+    it("大量に送られたら、中身を1つずつ調べずに拒否する", () => {
+      const result = registerContributionSchema.safeParse({
+        ...validBase,
+        fields: Array(1000).fill("不正な分野"),
+      });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues).toHaveLength(1);
+    });
   });
 
   describe("accountName", () => {

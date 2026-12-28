@@ -17,7 +17,7 @@ export const registerContributionSchema = z
     did: z.string().min(1),
     handle: z.string().trim().min(1),
     accountName: z.string().trim().min(1).max(100),
-    fields: z.array(z.enum(VALID_FIELD_IDS)).min(1).max(1),
+    fields: z.tuple([z.enum(VALID_FIELD_IDS)]),
     migrationStatus: z.enum(MIGRATION_STATUSES),
     twitterUrl: z.string().trim().max(150).default(""),
     evidence: z.string().trim().max(1000).default(""),

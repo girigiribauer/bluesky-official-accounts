@@ -61,26 +61,30 @@ function Category({ group }: { group: CategoryGroup }) {
         {group.rows.map((row) => (
           <li key={row.id}>
             <Link href={row.href} className={styles.row}>
-              <span className={styles.markCell}>
-                <span className={styles.mark}>{row.mark}</span>
+              <span className={styles.main}>
+                <span className={styles.markCell}>
+                  <span className={styles.mark}>{row.mark}</span>
+                </span>
+                <span className={styles.name} title={row.name}>{row.name}</span>
               </span>
-              <span className={styles.name} title={row.name}>{row.name}</span>
-              <span className={styles.accountCell}>
-                {row.twitterHandle && (
-                  <span className={styles.account}>
-                    <img className={styles.icon} src="/images/icon-x.svg" width={16} height={16} alt="X" />
-                    <span className={styles.handle}>@{row.twitterHandle}</span>
+              <span className={styles.socials}>
+                <span className={styles.accountCell}>
+                  {row.twitterHandle && (
+                    <span className={styles.account}>
+                      <img className={styles.icon} src="/images/icon-x.svg" width={16} height={16} alt="X" />
+                      <span className={styles.handle}>@{row.twitterHandle}</span>
+                    </span>
+                  )}
+                </span>
+                {row.blueskyHandle !== undefined && (
+                  <span className={styles.accountCell}>
+                    <span className={styles.account}>
+                      <img className={styles.icon} src="/images/icon-bluesky.svg" width={16} height={16} alt="Bluesky" />
+                      <span className={styles.handle}>@{row.blueskyHandle}</span>
+                    </span>
                   </span>
                 )}
               </span>
-              {row.blueskyHandle !== undefined && (
-                <span className={styles.accountCell}>
-                  <span className={styles.account}>
-                    <img className={styles.icon} src="/images/icon-bluesky.svg" width={16} height={16} alt="Bluesky" />
-                    <span className={styles.handle}>@{row.blueskyHandle}</span>
-                  </span>
-                </span>
-              )}
             </Link>
           </li>
         ))}
